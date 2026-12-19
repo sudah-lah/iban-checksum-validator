@@ -6,6 +6,9 @@ for (let i = 0; i < 10; i++) T[48 + i] = i;
 for (let i = 0; i < 26; i++) { T[65 + i] = 10 + i; T[97 + i] = 10 + i; }
 T[32] = -2;
 T[10] = -3;
+// Decimal width multiplier per value: digits shift by 10, letters by 100.
+const MUL = new Uint8Array(36).fill(100);
+for (let i = 0; i < 10; i++) MUL[i] = 10;
 
 const inDir = process.env.MAKEFUN_INPUT_DIR || '/input';
 const outDir = process.env.MAKEFUN_OUTPUT_DIR || '/output';
@@ -22,11 +25,15 @@ let c0 = 88, c1 = 88; // 'X','X'
 let bad = 0;
 let cc = 0; // first two chars are both ASCII letters
 
-for (let i = 0; i < n; i++) {
-  const v = T[buf[i]];
+let i = 0;
+while (i < n) {
+  const v = T[buf[i++]];
   if (v >= 0) {
     if (pos >= 4) {
-      rem = (rem * (v < 10 ? 10 : 100) + v) % 97;
+      // Defer the mod-97 reduction until rem nears 2^31, so most body
+      // characters cost one table load, one multiply and one add.
+      rem = rem * MUL[v] + v;
+      if (rem > 20000000) rem %= 97;
     } else if (pos < 2) {
       if (v < 10) bad = 1;
       else if (pos === 0) { c0 = v + 55; head = v; }
@@ -42,7 +49,7 @@ for (let i = 0; i < n; i++) {
       out.copy(bigger, 0, 0, o);
       out = bigger;
     }
-    const ok = !bad && pos >= 15 && pos <= 34 && (rem * 27 + head) % 97 === 1;
+    const ok = !bad && pos >= 15 && pos <= 34 && ((rem % 97) * 27 + head) % 97 === 1;
     out[o] = cc ? c0 : 88;
     out[o + 1] = cc ? c1 : 88;
     out[o + 2] = 32;

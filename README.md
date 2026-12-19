@@ -19,7 +19,9 @@ How it stays fast:
   (digits 0-9, letters of either case 10-35, space/LF/other marked), so
   spaces are skipped and case is folded with no string allocation.
 - The mod-97 checksum is accumulated incrementally over the body
-  (characters from position 4 on); the expanded first four characters are
+  (characters from position 4 on), with the reduction deferred until the
+  running value nears 2^31 and the decimal width (10 for digits, 100 for
+  letters) taken from a small table; the expanded first four characters are
   folded in at end of line via `body * 10^6 + head`, with `10^6 mod 97 = 27`,
   which is exactly the ISO 13616 rearrangement.
 - Answers are written byte by byte into one preallocated output buffer and
